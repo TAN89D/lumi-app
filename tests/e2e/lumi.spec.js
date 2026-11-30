@@ -11,8 +11,17 @@ test('Lumi salue à l’accueil et apparaît dans un jeu de glisser-déposer', a
   const salute = page.getByRole('button', { name: 'Salue Lumi' });
   await salute.scrollIntoViewIfNeeded();
   await expect(mascot).toHaveAttribute('data-state', 'rest');
+  await mascot.evaluate(svg => {
+    const observer = new MutationObserver(records => {
+      if (svg.dataset.state === 'wave' || records.some(record => record.oldValue === 'wave')) {
+        svg.dataset.testWave = 'seen';
+        observer.disconnect();
+      }
+    });
+    observer.observe(svg, { attributeFilter: ['data-state'], attributeOldValue: true });
+  });
   await salute.click();
-  await expect(mascot).toHaveAttribute('data-state', 'wave');
+  await expect(mascot).toHaveAttribute('data-test-wave', 'seen');
   await page.evaluate(() => LumiApp.startGame('letters', 'drag'));
   await expect(page.locator('.guide-compact .g-lumi .lumi')).toBeVisible();
   await expect(page.locator('.drag').first()).toBeVisible();
